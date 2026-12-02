@@ -1,35 +1,61 @@
-Gator: RSS Feed aggregator
+# Gator
 
--You will need Postgres and Go installed to run this program.
+A command-line RSS feed aggregator written in Go. Follow feeds, collect their posts in PostgreSQL, and browse them from your terminal.
 
--You can download and compile the program by running: 
-go install
+## Tech stack
 
--You will need to create a config file within your home directory (cd ~) called .gatorconfig.json, with contents:
-{"db_url":"postgres://your-postgres-db-key","current_user_name":""} 
+- Go 1.25
+- PostgreSQL
+- [sqlc](https://sqlc.dev) for type-safe queries
+- [Goose](https://github.com/pressly/goose) for migrations
 
-xXCOMMANDSXx:
+## Setup
 
--register: register a username, the program will then create a row for this user within the users table.
+You need Go, PostgreSQL, and Goose installed.
 
--login: enter an existing username to set the current to that username.
+1. Clone and build:
 
--users: prints to the console a list of all users, indicating which user is currently logged in.
+   ```bash
+   git clone https://github.com/eldalland/go_blog_aggregator.git
+   cd go_blog_aggregator
+   go build -o gator .
+   ```
 
--addfeed: provide a single word name or hyphenated name and corresponding url for a RSS feed. This feed will be added to the feeds table. The current user will automatically follow this feed.
+2. Create a database and run the migrations:
 
--feeds: prints a list of all feeds, their urls and username of uploaders to the console.
+   ```bash
+   createdb gator
+   goose -dir sql/schema postgres "postgres://username:@localhost:5432/gator?sslmode=disable" up
+   ```
 
--follow: has the current user follow provided url of existing feed.
+3. Create `~/.gatorconfig.json` with your connection string:
 
--unfollow: has the current user unfollow the provided feed url.
+   ```json
+   {
+     "db_url": "postgres://username:@localhost:5432/gator?sslmode=disable",
+     "current_user_name": ""
+   }
+   ```
 
--following: prints to the console every feed that the current user is following.
+## Usage
 
--agg: begins retrieving posts from each feed the current user is following, and stores them within the posts db. You must provide an interval for the posts to be retrieved at.
+```bash
+./gator register erik
+./gator addfeed bootdev https://blog.boot.dev/index.xml
+./gator agg 1m        # fetch a feed every minute; Ctrl+C to stop
+./gator browse 5
+```
 
--browse: displays all posts from feeds the current user is following. You may supply a limit to the # of posts displayed as a single integer.
-
--reset: resets entire db.
-
-
+| Command | Description |
+| --- | --- |
+| `register <name>` | Create a user and log in as them |
+| `login <name>` | Switch to an existing user |
+| `users` | List users and show who is logged in |
+| `addfeed <name> <url>` | Add a feed and follow it |
+| `feeds` | List all feeds and who added them |
+| `follow <url>` | Follow an existing feed |
+| `following` | List the feeds you follow |
+| `unfollow <url>` | Unfollow a feed |
+| `agg <interval>` | Fetch posts continuously, such as every `30s` or `5m` |
+| `browse [limit]` | Show posts from feeds you follow (default 2) |
+| `reset` | Delete all data and recreate the tables |
